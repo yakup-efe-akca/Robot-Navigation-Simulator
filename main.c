@@ -74,7 +74,6 @@ int calculatePath(int startRow, int startCol, int targetRow, int targetCol, int 
                 minIndex = i;
             }
         }
-        printf("%d, %d, f=%d \n", openList[minIndex].row, openList[minIndex].col, openList[minIndex].f);
         
         
         struct Node current;
@@ -226,6 +225,29 @@ int main(void) {
                     mapChanged = 1;
                 }
             }
+        }
+        if (IsKeyPressed(KEY_R))
+        {
+            robotRow = 3;
+            robotCol = 2;
+            targetRow = 10;
+            targetCol = 15;
+            for (int row = 0; row < 15; row++)
+            {
+                for (int col = 0; col < 20; col++)
+                {
+                    obstacles[row][col] = 0;
+                }
+            }
+            pathLength = 0;
+            pathIndex = -1;
+            isMoving = 0;
+            moveTimer = 0.0f;
+            mapChanged = 0;
+        }
+        if (IsKeyPressed(KEY_Q))
+        {
+            break;
         }
         if(mapChanged)
         {
