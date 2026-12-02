@@ -167,6 +167,55 @@ int main(void) {
     
     while (!WindowShouldClose())
     { 
+        int mapChanged = 0;
+        int mouseCol = GetMouseX() / 40;
+        int mouseRow = GetMouseY() / 40;
+        if(IsMouseButtonDown(MOUSE_BUTTON_LEFT))
+        {
+            if((mouseCol >= 0 && mouseCol < 20 && mouseRow >= 0 && mouseRow <15)
+                         && (mouseCol != robotCol || mouseRow != robotRow)
+                         && (mouseCol != targetCol || mouseRow != targetRow))
+            {
+                if(obstacles[mouseRow][mouseCol] == 0)
+                {
+                    obstacles[mouseRow][mouseCol] = 1;
+                    mapChanged = 1;
+                }
+            }
+        }
+        if (IsMouseButtonDown(MOUSE_BUTTON_RIGHT))    
+        {
+            if((mouseCol >= 0 && mouseCol < 20 && mouseRow >= 0 && mouseRow <15)
+                         && (mouseCol != robotCol || mouseRow != robotRow)
+                         && (mouseCol != targetCol || mouseRow != targetRow))
+            {
+                if(obstacles[mouseRow][mouseCol] == 1)
+                {
+                    obstacles[mouseRow][mouseCol] = 0;
+                    mapChanged = 1;
+                }
+            }
+        }
+        if(mapChanged)
+        {
+            pathLength = calculatePath(robotRow, robotCol, targetRow, targetCol,
+                                       obstacles, pathRow, pathCol);
+
+            pathIndex = pathLength - 2;
+            isMoving = 0;
+            moveTimer = 0.0f;
+        }
+        
+        if (IsKeyPressed(KEY_ENTER))
+        {
+            pathLength = calculatePath(robotRow, robotCol, targetRow, targetCol,
+                                       obstacles, pathRow, pathCol);
+            
+            pathIndex = pathLength - 2;
+            isMoving = 0;
+            moveTimer = 0.0f;
+        }
+        
         if (IsKeyPressed(KEY_SPACE) && pathIndex >= 0) {isMoving = !isMoving;}
         if (isMoving) {moveTimer += GetFrameTime();}
         
@@ -181,16 +230,8 @@ int main(void) {
         }
         
         
-        if (IsKeyPressed(KEY_ENTER))
-        {
-            pathLength = calculatePath(robotRow, robotCol, targetRow, targetCol,
-                                       obstacles, pathRow, pathCol);
-            
-            pathIndex = pathLength - 2;
-            isMoving = 0;
-            moveTimer = 0.0f;
-        }
-
+        
+        
         BeginDrawing();
         ClearBackground(RAYWHITE);
         
@@ -198,28 +239,6 @@ int main(void) {
         DrawRectangle(robotCol * 40, robotRow * 40, 40, 40, BLUE);
         
         DrawRectangle(targetCol * 40, targetRow * 40, 40, 40, RED);
-        
-
-        int mouseCol = GetMouseX() / 40;
-        int mouseRow = GetMouseY() / 40;
-        if(IsMouseButtonDown(MOUSE_BUTTON_LEFT))
-        {
-            if((mouseCol >= 0 && mouseCol < 20 && mouseRow >= 0 && mouseRow <15)
-                         && (mouseCol != robotCol || mouseRow != robotRow)
-                         && (mouseCol != targetCol || mouseRow != targetRow))
-            {
-                obstacles[mouseRow][mouseCol] = 1;
-            }
-        }
-        if (IsMouseButtonPressed(MOUSE_BUTTON_RIGHT))    
-        {
-            if((mouseCol >= 0 && mouseCol < 20 && mouseRow >= 0 && mouseRow <15)
-                         && (mouseCol != robotCol || mouseRow != robotRow)
-                         && (mouseCol != targetCol || mouseRow != targetRow))
-            {
-                obstacles[mouseRow][mouseCol] = 0;
-            }
-        }
         
         
         for (int i = 0; i < pathLength; i++)
