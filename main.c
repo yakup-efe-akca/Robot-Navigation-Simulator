@@ -36,7 +36,7 @@ int findOpenIndex(struct Node openList[], int openCount, int row, int col)
 }
 
 int calculatePath(int startRow, int startCol, int targetRow, int targetCol, int obstacles[15][20],
-                  int pathRow[300], int pathCol[300])
+                  int pathRow[300], int pathCol[300], int closedList[15][20])
 {
     struct Node start;
     start.row = startRow;
@@ -44,7 +44,15 @@ int calculatePath(int startRow, int startCol, int targetRow, int targetCol, int 
     start.g = 0;
     start.h = heuristic(startRow, startCol, targetRow, targetCol);
     start.f = start.g + start.h;
-
+    
+    for (int i = 0; i < 15; i++)
+    {
+        for (int j = 0; j < 20; j++)
+        {
+            closedList[i][j] = 0;
+        }
+    }
+    
     int parentRow[15][20];
     int parentCol[15][20];
     for (int i = 0; i < 15; i++)
@@ -57,7 +65,6 @@ int calculatePath(int startRow, int startCol, int targetRow, int targetCol, int 
     }
     
     
-    int closedList[15][20] = {0};
     struct Node openList[300];
     int openCount = 0;
     openList[openCount] = start;
@@ -147,7 +154,7 @@ int calculatePath(int startRow, int startCol, int targetRow, int targetCol, int 
 }
 
 int main(void) {
-    InitWindow(800, 600, "Robot Navigation Simulator");
+    InitWindow(800, 680, "Robot Navigation Simulator");
     
     int robotRow = 3;
     int robotCol = 2;
@@ -156,7 +163,9 @@ int main(void) {
     int targetCol = 15;
     
     int obstacles[15][20] = {0};
+    int closedList[15][20] = {0};
     
+    int pathCalculated = 0;
     int pathRow[300];
     int pathCol[300];
     int pathLength = 0;
@@ -244,6 +253,14 @@ int main(void) {
             isMoving = 0;
             moveTimer = 0.0f;
             mapChanged = 0;
+            pathCalculated = 0;
+            for (int i = 0; i < 15; i++)
+            {
+                for (int j = 0; j < 20; j++)
+                {
+                    closedList[i][j] = 0;
+                }
+            }
         }
         if (IsKeyPressed(KEY_Q))
         {
@@ -252,21 +269,23 @@ int main(void) {
         if(mapChanged)
         {
             pathLength = calculatePath(robotRow, robotCol, targetRow, targetCol,
-                                       obstacles, pathRow, pathCol);
+                                       obstacles, pathRow, pathCol, closedList);
 
             pathIndex = pathLength - 2;
             isMoving = 0;
             moveTimer = 0.0f;
+            pathCalculated = 1;
         }
         
         if (IsKeyPressed(KEY_ENTER))
         {
             pathLength = calculatePath(robotRow, robotCol, targetRow, targetCol,
-                                       obstacles, pathRow, pathCol);
+                                       obstacles, pathRow, pathCol, closedList);
             
             pathIndex = pathLength - 2;
             isMoving = 0;
             moveTimer = 0.0f;
+            pathCalculated = 1;
         }
         
         if (IsKeyPressed(KEY_SPACE) && pathIndex >= 0) {isMoving = !isMoving;}
@@ -283,16 +302,19 @@ int main(void) {
         }
         
         
-        
-        
         BeginDrawing();
         ClearBackground(RAYWHITE);
         
-        
-        DrawRectangle(robotCol * 40, robotRow * 40, 40, 40, BLUE);
-        
-        DrawRectangle(targetCol * 40, targetRow * 40, 40, 40, RED);
-        
+        for (int row = 0; row < 15; row++)
+        {
+            for (int col = 0; col < 20; col++)
+            {
+                if (closedList[row][col])
+                {
+                    DrawRectangle(col * 40, row * 40, 40, 40, ORANGE);
+                }
+            }
+        }
         
         for (int i = 0; i < pathLength; i++)
         {
@@ -315,8 +337,10 @@ int main(void) {
                     DrawRectangle(col * 40, row * 40, 40, 40, BLACK);
                 }
             }
-            
-        }
+        }    
+        
+        DrawRectangle(robotCol * 40, robotRow * 40, 40, 40, BLUE);
+        DrawRectangle(targetCol * 40, targetRow * 40, 40, 40, RED);
         
         for (int row = 0; row < 600/40; row++)
         {
@@ -327,11 +351,32 @@ int main(void) {
         }
         
         
+        DrawText("SPACE: Start/Pause", 10, 610, 16, BLACK);
+        DrawText("ENTER: Recalculate", 10, 630, 16, BLACK);
+        DrawText("R: Reset", 200, 610, 16, BLACK);
+        DrawText("Q: Exit", 300, 610, 16, BLACK);
+        DrawText("Click: Put obstacles", 200, 630, 16, BLACK);
+        DrawText("CTRL + Click: Move robot", 400, 610, 16, BLACK);
+        DrawText("SHIFT + Click: Move target", 400, 630, 16, BLACK);
         
-        
-        
-        
-        
+        const char *status = "READY";
+
+        if (robotRow == targetRow && robotCol == targetCol)
+            status = "TARGET REACHED";
+        else if (pathCalculated && pathLength == 0)
+            status = "NO PATH";
+        else if (isMoving)
+            status = "MOVING";
+        else if (pathCalculated && pathIndex >= 0)
+            status = "PAUSED";
+
+        DrawText(TextFormat("STATUS: %s", status), 10, 650, 16, DARKGRAY);
+        if (pathCalculated && pathLength > 0)
+        {
+            DrawText(
+                TextFormat("PATH: %d steps", pathLength - 1),
+                250, 650, 16, DARKGRAY);
+        }
         
         EndDrawing();
     }
