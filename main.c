@@ -1,0 +1,226 @@
+#include <raylib.h>
+#include <stdlib.h>
+#include <stdio.h>
+
+struct Node
+{
+    int row, col;
+    int g;  // Cost from start
+    int h;  // Estimated cost to target
+    int f;  // Total estimated cost (g + h)
+};
+
+int heuristic(int row, int col, int targetRow, int targetCol)
+{
+    int rowDifferences = abs(row - targetRow);
+    int colDifferences = abs(col - targetCol);
+
+    return rowDifferences + colDifferences;
+}
+
+int isValidCell(int row, int col, int obstacles[15][20])
+{
+    return (col >= 0 && col < 20 && row >= 0 && row < 15 && obstacles[row][col] == 0);
+}
+
+int findOpenIndex(struct Node openList[], int openCount, int row, int col)
+{
+    for (int i = 0; i < openCount; i++)
+    {
+        if (openList[i].row == row && openList[i].col == col)
+        {
+            return i;
+        }
+    }
+    return -1;
+}
+
+int main(void) {
+    InitWindow(800, 600, "Robot Navigation Simulator");
+    
+    int robotRow = 3;
+    int robotCol = 2;
+    
+    int targetRow = 10;
+    int targetCol = 15;
+    
+    int obstacles[15][20] = {0};
+    obstacles[5][7] = 1;
+        
+    struct Node start;
+    start.row = robotRow;
+    start.col = robotCol;
+    start.g = 0;
+    start.h = heuristic(robotRow, robotCol, targetRow, targetCol);
+    start.f = start.g + start.h;
+
+    int parentRow[15][20];
+    int parentCol[15][20];
+    for (int i = 0; i < 15; i++)
+    {
+        for (int j = 0; j < 20; j++)
+        {
+            parentRow[i][j] = -1;
+            parentCol[i][j] = -1;
+        }
+    }
+    
+    
+    int closedList[15][20] = {0};
+    struct Node openList[300];
+    int openCount = 0;
+    openList[openCount] = start;
+    openCount++;
+    int targetFound = 0;
+    
+    while (openCount > 0)
+    {   
+        int minIndex = 0;
+        for (int i = 1; i < openCount; i++)
+        {
+            if(openList[i].f < openList[minIndex].f)
+            {
+                minIndex = i;
+            }
+        }
+        printf("%d, %d, f=%d \n", openList[minIndex].row, openList[minIndex].col, openList[minIndex].f);
+        
+        
+        struct Node current;
+        current = openList[minIndex];
+        openList[minIndex] = openList[openCount - 1];
+        openCount--;
+        closedList[current.row][current.col] = 1;
+        if (current.row == targetRow && current.col == targetCol)
+        {
+            targetFound = 1;
+            break;
+        }
+
+        int dRow[4] = {-1, 1, 0, 0};
+        int dCol[4] = {0, 0, -1, 1};
+        for (int i = 0; i < 4; i++)
+        {
+            int neighborRow = current.row + dRow[i];
+            int neighborCol = current.col + dCol[i];
+            if (isValidCell(neighborRow, neighborCol, obstacles)
+                && (closedList[neighborRow][neighborCol] == 0))
+            {
+                struct Node neighbor;
+                neighbor.row = neighborRow;
+                neighbor.col = neighborCol;
+                neighbor.g = current.g + 1;
+                neighbor.h = heuristic(neighbor.row, neighbor.col, targetRow, targetCol);
+                neighbor.f = neighbor.g + neighbor.h;
+                int index = findOpenIndex(openList, openCount, neighbor.row, neighbor.col);
+                if (index == -1)
+                {
+                    if (openCount < 300)
+                    {
+                        openList[openCount] = neighbor;
+                        openCount++;
+                        
+                        parentRow[neighbor.row][neighbor.col] = current.row;
+                        parentCol[neighbor.row][neighbor.col] = current.col;
+                    }
+                    
+                }
+                else if (index != -1)  
+                {
+                    if (neighbor.g < openList[index].g)
+                    {
+                        openList[index] = neighbor;
+                        parentRow[neighbor.row][neighbor.col] = current.row;
+                        parentCol[neighbor.row][neighbor.col] = current.col;
+                    }
+                }
+                
+            }
+        }
+    }
+    int pathLength = 0;
+    int pathRow[300];
+    int pathCol[300];
+    if (targetFound == 1)
+    {
+        int row = targetRow;
+        int col = targetCol;
+        while (row != -1 && col != -1 && pathLength < 300)
+        {
+            pathRow[pathLength] = row;
+            pathCol[pathLength] = col;
+            pathLength++;
+            
+            int previousRow = parentRow[row][col];
+            int previousCol = parentCol[row][col];
+            row = previousRow;
+            col = previousCol;
+        }
+    }
+
+    while (!WindowShouldClose())
+    { 
+        BeginDrawing();
+        ClearBackground(RAYWHITE);
+        
+        
+        DrawRectangle(robotCol * 40, robotRow * 40, 40, 40, BLUE);
+       
+        DrawRectangle(targetCol * 40, targetRow * 40, 40, 40, RED);
+        
+
+        int mouseCol = GetMouseX() / 40;
+        int mouseRow = GetMouseY() / 40;
+        if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
+        {
+            if((mouseCol >= 0 && mouseCol < 20 && mouseRow >= 0 && mouseRow <15)
+                         && (mouseCol != robotCol || mouseRow != robotRow)
+                         && (mouseCol != targetCol || mouseRow != targetRow))
+            {
+                obstacles[mouseRow][mouseCol] = 1;
+            }
+        }
+        if (IsMouseButtonPressed(MOUSE_BUTTON_RIGHT))    
+        {
+            if((mouseCol >= 0 && mouseCol < 20 && mouseRow >= 0 && mouseRow <15)
+                         && (mouseCol != robotCol || mouseRow != robotRow)
+                         && (mouseCol != targetCol || mouseRow != targetRow))
+            {
+                obstacles[mouseRow][mouseCol] = 0;
+            }
+        }
+
+        for (int row = 0; row < 15; row++)
+        {
+            for (int col = 0; col < 20; col++)
+            {
+                if (obstacles[row][col] == 1)
+                {
+                    DrawRectangle(col * 40, row * 40, 40, 40, BLACK);
+                }
+            }
+            
+        }
+        
+
+        for (int row = 0; row < 600/40; row++)
+        {
+            for (int col = 0; col < 800/40; col++)
+            {
+                DrawRectangleLines(col*40, row*40, 40, 40, LIGHTGRAY);
+            }
+        }
+        
+        
+        
+        
+        
+        
+        
+        
+        EndDrawing();
+    }
+    
+    CloseWindow();
+    return 0;
+}
