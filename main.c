@@ -172,7 +172,22 @@ int main(void) {
         int mouseRow = GetMouseY() / 40;
         if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
         {
-            if (IsKeyDown(KEY_LEFT_SHIFT))
+            if (IsKeyDown(KEY_LEFT_CONTROL))
+            {
+                if (mouseRow >= 0 && mouseRow < 15 &&
+                    mouseCol >= 0 && mouseCol < 20 &&
+                    obstacles[mouseRow][mouseCol] == 0 &&
+                    (mouseRow != robotRow || mouseCol != robotCol) &&
+                    (mouseRow != targetRow || mouseCol != targetCol))
+                {
+                    robotRow = mouseRow;
+                    robotCol = mouseCol;
+                    mapChanged = 1;
+                }
+                
+                
+            }
+            else if (IsKeyDown(KEY_LEFT_SHIFT))
             {
                 if (mouseRow >= 0 && mouseRow < 15 &&
                     mouseCol >= 0 && mouseCol < 20 &&
