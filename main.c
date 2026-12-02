@@ -46,6 +46,16 @@ int main(void) {
     
     int obstacles[15][20] = {0};
     obstacles[5][7] = 1;
+    obstacles[4][7] = 1;
+    obstacles[3][7] = 1;
+    obstacles[2][7] = 1;
+    obstacles[1][7] = 1;
+    obstacles[6][7] = 1;
+    obstacles[7][7] = 1;
+    obstacles[8][7] = 1;
+    obstacles[9][7] = 1;
+    obstacles[10][7] = 1;
+    
         
     struct Node start;
     start.row = robotRow;
@@ -158,8 +168,20 @@ int main(void) {
         }
     }
 
+    int pathIndex = pathLength - 2;
+    float moveTimer = 0.0f;
+    
     while (!WindowShouldClose())
     { 
+        moveTimer += GetFrameTime();
+        if (moveTimer >= 0.3f && pathIndex >= 0)
+        {
+            robotRow = pathRow[pathIndex];
+            robotCol = pathCol[pathIndex];
+            pathIndex--;
+            moveTimer = 0.0f;
+        }
+
         BeginDrawing();
         ClearBackground(RAYWHITE);
         
