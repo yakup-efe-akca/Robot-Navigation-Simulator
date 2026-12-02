@@ -202,6 +202,18 @@ int main(void) {
             
         }
         
+        for (int i = 0; i < pathLength; i++)
+        {
+            int row = pathRow[i];
+            int col = pathCol[i];
+            
+            if ((row == robotRow && col == robotCol) || (row == targetRow && col == targetCol))
+            {
+                continue;
+            }
+            DrawRectangle(col * 40, row * 40, 40, 40, GREEN);
+        }
+        
 
         for (int row = 0; row < 600/40; row++)
         {
