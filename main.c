@@ -35,33 +35,14 @@ int findOpenIndex(struct Node openList[], int openCount, int row, int col)
     return -1;
 }
 
-int main(void) {
-    InitWindow(800, 600, "Robot Navigation Simulator");
-    
-    int robotRow = 3;
-    int robotCol = 2;
-    
-    int targetRow = 10;
-    int targetCol = 15;
-    
-    int obstacles[15][20] = {0};
-    obstacles[5][7] = 1;
-    obstacles[4][7] = 1;
-    obstacles[3][7] = 1;
-    obstacles[2][7] = 1;
-    obstacles[1][7] = 1;
-    obstacles[6][7] = 1;
-    obstacles[7][7] = 1;
-    obstacles[8][7] = 1;
-    obstacles[9][7] = 1;
-    obstacles[10][7] = 1;
-    
-        
+int calculatePath(int startRow, int startCol, int targetRow, int targetCol, int obstacles[15][20],
+                  int pathRow[300], int pathCol[300])
+{
     struct Node start;
-    start.row = robotRow;
-    start.col = robotCol;
+    start.row = startRow;
+    start.col = startCol;
     start.g = 0;
-    start.h = heuristic(robotRow, robotCol, targetRow, targetCol);
+    start.h = heuristic(startRow, startCol, targetRow, targetCol);
     start.f = start.g + start.h;
 
     int parentRow[15][20];
@@ -133,7 +114,6 @@ int main(void) {
                         parentRow[neighbor.row][neighbor.col] = current.row;
                         parentCol[neighbor.row][neighbor.col] = current.col;
                     }
-                    
                 }
                 else if (index != -1)  
                 {
@@ -144,13 +124,10 @@ int main(void) {
                         parentCol[neighbor.row][neighbor.col] = current.col;
                     }
                 }
-                
             }
         }
     }
     int pathLength = 0;
-    int pathRow[300];
-    int pathCol[300];
     if (targetFound == 1)
     {
         int row = targetRow;
@@ -167,18 +144,50 @@ int main(void) {
             col = previousCol;
         }
     }
+    return pathLength;
+}
 
-    int pathIndex = pathLength - 2;
+int main(void) {
+    InitWindow(800, 600, "Robot Navigation Simulator");
+    
+    int robotRow = 3;
+    int robotCol = 2;
+    
+    int targetRow = 10;
+    int targetCol = 15;
+    
+    int obstacles[15][20] = {0};
+    
+    int pathRow[300];
+    int pathCol[300];
+    int pathLength = 0;
+    int pathIndex = -1;
     float moveTimer = 0.0f;
+    int isMoving = 0;
     
     while (!WindowShouldClose())
     { 
-        moveTimer += GetFrameTime();
-        if (moveTimer >= 0.3f && pathIndex >= 0)
+        if (IsKeyPressed(KEY_SPACE) && pathIndex >= 0) {isMoving = !isMoving;}
+        if (isMoving) {moveTimer += GetFrameTime();}
+        
+        if (moveTimer >= 0.3f && pathIndex >= 0 && isMoving)
         {
             robotRow = pathRow[pathIndex];
             robotCol = pathCol[pathIndex];
             pathIndex--;
+            if (pathIndex < 0) {isMoving = 0;}
+
+            moveTimer = 0.0f;
+        }
+        
+        
+        if (IsKeyPressed(KEY_ENTER))
+        {
+            pathLength = calculatePath(robotRow, robotCol, targetRow, targetCol,
+                                       obstacles, pathRow, pathCol);
+            
+            pathIndex = pathLength - 2;
+            isMoving = 0;
             moveTimer = 0.0f;
         }
 
@@ -187,13 +196,13 @@ int main(void) {
         
         
         DrawRectangle(robotCol * 40, robotRow * 40, 40, 40, BLUE);
-       
+        
         DrawRectangle(targetCol * 40, targetRow * 40, 40, 40, RED);
         
 
         int mouseCol = GetMouseX() / 40;
         int mouseRow = GetMouseY() / 40;
-        if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
+        if(IsMouseButtonDown(MOUSE_BUTTON_LEFT))
         {
             if((mouseCol >= 0 && mouseCol < 20 && mouseRow >= 0 && mouseRow <15)
                          && (mouseCol != robotCol || mouseRow != robotRow)
@@ -211,18 +220,7 @@ int main(void) {
                 obstacles[mouseRow][mouseCol] = 0;
             }
         }
-
-        for (int row = 0; row < 15; row++)
-        {
-            for (int col = 0; col < 20; col++)
-            {
-                if (obstacles[row][col] == 1)
-                {
-                    DrawRectangle(col * 40, row * 40, 40, 40, BLACK);
-                }
-            }
-            
-        }
+        
         
         for (int i = 0; i < pathLength; i++)
         {
@@ -236,7 +234,18 @@ int main(void) {
             DrawRectangle(col * 40, row * 40, 40, 40, GREEN);
         }
         
-
+        for (int row = 0; row < 15; row++)
+        {
+            for (int col = 0; col < 20; col++)
+            {
+                if (obstacles[row][col] == 1)
+                {
+                    DrawRectangle(col * 40, row * 40, 40, 40, BLACK);
+                }
+            }
+            
+        }
+        
         for (int row = 0; row < 600/40; row++)
         {
             for (int col = 0; col < 800/40; col++)
