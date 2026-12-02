@@ -170,20 +170,36 @@ int main(void) {
         int mapChanged = 0;
         int mouseCol = GetMouseX() / 40;
         int mouseRow = GetMouseY() / 40;
-        if(IsMouseButtonDown(MOUSE_BUTTON_LEFT))
+        if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
         {
-            if((mouseCol >= 0 && mouseCol < 20 && mouseRow >= 0 && mouseRow <15)
-                         && (mouseCol != robotCol || mouseRow != robotRow)
-                         && (mouseCol != targetCol || mouseRow != targetRow))
+            if (IsKeyDown(KEY_LEFT_SHIFT))
             {
-                if(obstacles[mouseRow][mouseCol] == 0)
+                if (mouseRow >= 0 && mouseRow < 15 &&
+                    mouseCol >= 0 && mouseCol < 20 &&
+                    obstacles[mouseRow][mouseCol] == 0 &&
+                    (mouseRow != robotRow || mouseCol != robotCol) &&
+                    (mouseRow != targetRow || mouseCol != targetCol))
                 {
-                    obstacles[mouseRow][mouseCol] = 1;
+                    targetRow = mouseRow;
+                    targetCol = mouseCol;
                     mapChanged = 1;
                 }
             }
+            else
+            {
+                if((mouseCol >= 0 && mouseCol < 20 && mouseRow >= 0 && mouseRow <15)
+                             && (mouseCol != robotCol || mouseRow != robotRow)
+                             && (mouseCol != targetCol || mouseRow != targetRow))
+                {
+                    if(obstacles[mouseRow][mouseCol] == 0)
+                    {
+                        obstacles[mouseRow][mouseCol] = 1;
+                        mapChanged = 1;
+                    }
+                }
+            }
         }
-        if (IsMouseButtonDown(MOUSE_BUTTON_RIGHT))    
+        if (IsMouseButtonPressed(MOUSE_BUTTON_RIGHT))    
         {
             if((mouseCol >= 0 && mouseCol < 20 && mouseRow >= 0 && mouseRow <15)
                          && (mouseCol != robotCol || mouseRow != robotRow)
