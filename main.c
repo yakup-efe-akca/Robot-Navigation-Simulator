@@ -77,7 +77,8 @@ int calculatePath(int startRow, int startCol, int targetRow, int targetCol, int 
         int minIndex = 0;
         for (int i = 1; i < openCount; i++)
         {
-            if(openList[i].f < openList[minIndex].f)
+            if((openList[i].f < openList[minIndex].f) || ((openList[i].f == openList[minIndex].f)
+                                                      && (openList[i].h < openList[minIndex].h)))
             {
                 minIndex = i;
             }
@@ -169,6 +170,7 @@ int main(void) {
     int visitedCount = 0;
     int visibleCount = 0;
     float searchTimer = 0.0f;
+    float searchDelay = 0.05f;
 
     int pathCalculated = 0;
     int pathRow[300];
@@ -306,6 +308,19 @@ int main(void) {
             isMoving = !isMoving;
         }
         
+        if (IsKeyPressed(KEY_UP))
+        {
+            searchDelay -= 0.01f;
+            if (searchDelay < 0.01f)
+                searchDelay = 0.01f;
+        }
+        if (IsKeyPressed(KEY_DOWN))
+        {
+            searchDelay += 0.01f;
+            if (searchDelay > 0.30f)
+                searchDelay = 0.30f;
+        }
+
         if (isMoving) {moveTimer += GetFrameTime();}
         
         if (moveTimer >= 0.3f && pathIndex >= 0 && isMoving)
@@ -320,7 +335,7 @@ int main(void) {
         if (visibleCount < visitedCount)
         {   
             searchTimer += GetFrameTime();
-            if (searchTimer >= 0.05f)
+            if (searchTimer >= searchDelay)
             {
                 visibleCount++;
                 searchTimer = 0.0f;
@@ -400,13 +415,15 @@ int main(void) {
         else if (pathCalculated && pathIndex >= 0)
             status = "PAUSED";
 
-        DrawText(TextFormat("STATUS: %s", status), 10, 650, 16, DARKGRAY);
+        DrawText(TextFormat("STATUS: %s", status), 10, 650, 16, BLACK);
         if (pathCalculated && pathLength > 0)
         {
             DrawText(
                 TextFormat("PATH: %d steps", pathLength - 1),
                 250, 650, 16, DARKGRAY);
         }
+        DrawText(TextFormat("Search delay: %.2f s", searchDelay), 400, 650, 16, BLACK);
+        DrawText(TextFormat("VISITED: %d", visitedCount), 600, 650, 16, BLACK);
         
         EndDrawing();
     }
