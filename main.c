@@ -283,6 +283,23 @@ int main(void) {
                 }
             }
         }
+        if (IsKeyPressed(KEY_G))
+        {
+            for (int i = 0; i < 15; i++)
+            {
+                for (int j = 0; j < 20; j++)
+                {
+                    obstacles[i][j] = GetRandomValue(0, 99);
+                    if(obstacles[i][j] < 20 && (i != targetRow || j != targetCol) &&
+                                               (i != robotRow || j != robotCol))
+                        obstacles[i][j] = 1;
+                    else
+                        obstacles[i][j] = 0;
+                }
+            }
+            mapChanged = 1;
+        }
+
         if (IsKeyPressed(KEY_Q)) {break;}
         if (IsKeyPressed(KEY_A)) {algorithmMode = 0; mapChanged = 1;}
         if (IsKeyPressed(KEY_D)) {algorithmMode = 1; mapChanged = 1;}
