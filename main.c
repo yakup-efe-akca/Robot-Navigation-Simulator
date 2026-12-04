@@ -36,14 +36,18 @@ int findOpenIndex(struct Node openList[], int openCount, int row, int col)
 }
 
 int calculatePath(int startRow, int startCol, int targetRow, int targetCol, int obstacles[15][20],
-                  int pathRow[300], int pathCol[300], int closedList[15][20], int *visitedCount)
+                  int pathRow[300], int pathCol[300], int closedList[15][20], int *visitedCount,
+                  int algorithmMode)
 {
     *visitedCount = 0;
     struct Node start;
     start.row = startRow;
     start.col = startCol;
     start.g = 0;
-    start.h = heuristic(startRow, startCol, targetRow, targetCol);
+    if(algorithmMode == 0)
+        start.h = heuristic(startRow, startCol, targetRow, targetCol);
+    else
+        start.h = 0;
     start.f = start.g + start.h;
     
     for (int i = 0; i < 15; i++)
@@ -110,7 +114,10 @@ int calculatePath(int startRow, int startCol, int targetRow, int targetCol, int 
                 neighbor.row = neighborRow;
                 neighbor.col = neighborCol;
                 neighbor.g = current.g + 1;
-                neighbor.h = heuristic(neighbor.row, neighbor.col, targetRow, targetCol);
+                if(algorithmMode == 0)
+                    neighbor.h = heuristic(neighbor.row, neighbor.col, targetRow, targetCol);
+                else
+                    neighbor.h = 0;
                 neighbor.f = neighbor.g + neighbor.h;
                 int index = findOpenIndex(openList, openCount, neighbor.row, neighbor.col);
                 if (index == -1)
@@ -157,8 +164,9 @@ int calculatePath(int startRow, int startCol, int targetRow, int targetCol, int 
 }
 
 int main(void) {
-    InitWindow(800, 680, "Robot Navigation Simulator");
-    
+    InitWindow(800, 700, "Robot Navigation Simulator");
+
+    int algorithmMode = 0;
     int robotRow = 3;
     int robotCol = 2;
     
@@ -170,7 +178,9 @@ int main(void) {
     int visitedCount = 0;
     int visibleCount = 0;
     float searchTimer = 0.0f;
-    float searchDelay = 0.05f;
+    
+    float searchDelay = 0.15f;
+    float moveDelay = 0.3f;
 
     int pathCalculated = 0;
     int pathRow[300];
@@ -186,7 +196,7 @@ int main(void) {
         int mapChanged = 0;
         int mouseCol = GetMouseX() / 40;
         int mouseRow = GetMouseY() / 40;
-        if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
+        if(IsMouseButtonDown(MOUSE_BUTTON_LEFT))
         {
             if (IsKeyDown(KEY_LEFT_CONTROL))
             {
@@ -230,7 +240,7 @@ int main(void) {
                 }
             }
         }
-        if (IsMouseButtonPressed(MOUSE_BUTTON_RIGHT))    
+        if (IsMouseButtonDown(MOUSE_BUTTON_RIGHT))    
         {
             if((mouseCol >= 0 && mouseCol < 20 && mouseRow >= 0 && mouseRow <15)
                          && (mouseCol != robotCol || mouseRow != robotRow)
@@ -273,14 +283,13 @@ int main(void) {
                 }
             }
         }
-        if (IsKeyPressed(KEY_Q))
-        {
-            break;
-        }
+        if (IsKeyPressed(KEY_Q)) {break;}
+        if (IsKeyPressed(KEY_A)) {algorithmMode = 0; mapChanged = 1;}
+        if (IsKeyPressed(KEY_D)) {algorithmMode = 1; mapChanged = 1;}
         if(mapChanged)
         {
-            pathLength = calculatePath(robotRow, robotCol, targetRow, targetCol,
-                                       obstacles, pathRow, pathCol, closedList, &visitedCount);
+            pathLength = calculatePath(robotRow, robotCol, targetRow, targetCol, obstacles,
+                                       pathRow, pathCol, closedList, &visitedCount, algorithmMode);
 
             pathIndex = pathLength - 2;
             isMoving = 0;
@@ -292,8 +301,8 @@ int main(void) {
         
         if (IsKeyPressed(KEY_ENTER))
         {
-            pathLength = calculatePath(robotRow, robotCol, targetRow, targetCol,
-                                       obstacles, pathRow, pathCol, closedList, &visitedCount);
+            pathLength = calculatePath(robotRow, robotCol, targetRow, targetCol, obstacles,
+                                       pathRow, pathCol, closedList, &visitedCount, algorithmMode);
             
             pathIndex = pathLength - 2;
             isMoving = 0;
@@ -320,10 +329,22 @@ int main(void) {
             if (searchDelay > 0.30f)
                 searchDelay = 0.30f;
         }
-
+        if (IsKeyPressed(KEY_RIGHT))
+        {
+            moveDelay -= 0.05f;
+            if (moveDelay < 0.05f)
+                moveDelay = 0.05f;
+        }
+        if (IsKeyPressed(KEY_LEFT))
+        {
+            moveDelay += 0.05f;
+            if (moveDelay > 1.0f)
+                moveDelay = 1.0f;
+        }
+        
         if (isMoving) {moveTimer += GetFrameTime();}
         
-        if (moveTimer >= 0.3f && pathIndex >= 0 && isMoving)
+        if (moveTimer >= moveDelay && pathIndex >= 0 && isMoving)
         {
             robotRow = pathRow[pathIndex];
             robotCol = pathCol[pathIndex];
@@ -420,11 +441,14 @@ int main(void) {
         {
             DrawText(
                 TextFormat("PATH: %d steps", pathLength - 1),
-                250, 650, 16, DARKGRAY);
+                10, 670, 16, BLACK);
         }
         DrawText(TextFormat("Search delay: %.2f s", searchDelay), 400, 650, 16, BLACK);
-        DrawText(TextFormat("VISITED: %d", visitedCount), 600, 650, 16, BLACK);
-        
+        DrawText(TextFormat("Robot delay: %.2f s", moveDelay), 600, 650, 16, BLACK);
+        DrawText(TextFormat("VISITED: %d", visitedCount), 400, 670, 16, BLACK);
+        if (algorithmMode == 0) DrawText("ALGORITHM: A*", 200, 670, 16, BLACK);
+        else DrawText("ALGORITHM: Dijkstra", 200, 670, 16, BLACK);
+
         EndDrawing();
     }
     
